@@ -214,7 +214,8 @@ function collectFormData() {
     linkedin_url: g('linkedin') || undefined, github_url: g('github') || undefined,
     portfolio_url: g('portfolio') || undefined, summary: g('summary') || undefined,
     skills, experience, education, projects, certifications, achievements,
-    additional_info: g('additional_info') || undefined
+    additional_info: g('additional_info') || undefined,
+    leaderboard_consent: document.getElementById('consent-yes')?.checked !== false
   };
 }
 
@@ -410,12 +411,14 @@ async function scoreResume() {
     if (nameInput) nameInput.focus();
     return;
   }
+  const leaderboardConsent = document.getElementById('score-consent-yes')?.checked !== false;
   const btn = document.getElementById('score-btn');
   btn.disabled = true;
   btn.querySelector('.generate-btn-inner').textContent = 'Analyzing…';
   const formData = new FormData();
   formData.append('file', selectedPDFFile);
   formData.append('candidate_name', candidateName);
+  formData.append('leaderboard_consent', leaderboardConsent ? 'true' : 'false');
   try {
     const response = await fetch(`${API_BASE}/process-pdf`, { method: 'POST', body: formData });
     const result = await response.json();
@@ -671,6 +674,32 @@ function clearBuilderFile() {
   showToast('PDF removed.');
 }
 
+function updateConsentUI() {
+  const isYes = document.getElementById('consent-yes')?.checked;
+  const yesLabel = document.getElementById('consent-yes-label');
+  const noLabel = document.getElementById('consent-no-label');
+  const noticeYes = document.getElementById('consent-notice-yes');
+  const noticeNo = document.getElementById('consent-notice-no');
+
+  if (yesLabel) yesLabel.classList.toggle('selected', !!isYes);
+  if (noLabel) noLabel.classList.toggle('selected', !isYes);
+  if (noticeYes) noticeYes.style.display = isYes ? 'flex' : 'none';
+  if (noticeNo) noticeNo.style.display = isYes ? 'none' : 'flex';
+}
+
+function updateScoreConsentUI() {
+  const isYes = document.getElementById('score-consent-yes')?.checked;
+  const yesLabel = document.getElementById('score-consent-yes-label');
+  const noLabel = document.getElementById('score-consent-no-label');
+  const noticeYes = document.getElementById('score-consent-notice-yes');
+  const noticeNo = document.getElementById('score-consent-notice-no');
+
+  if (yesLabel) yesLabel.classList.toggle('selected', !!isYes);
+  if (noLabel) noLabel.classList.toggle('selected', !isYes);
+  if (noticeYes) noticeYes.style.display = isYes ? 'flex' : 'none';
+  if (noticeNo) noticeNo.style.display = isYes ? 'none' : 'flex';
+}
+
 
 function loadExampleData() {
   document.getElementById('name').value = 'John Doe';
@@ -727,6 +756,8 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(checkAPIStatus, 30000);
   loadVisitorCount();
   setInterval(loadVisitorCount, 60000);
+  updateConsentUI();       // builder section consent
+  updateScoreConsentUI();  // ATS score section consent
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') generateResume();
   });

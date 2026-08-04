@@ -135,6 +135,7 @@ async def process_resume(
         candidate_name = resume_dict.get("name", "resume").replace(" ", "_").lower()
         db_name = resume_dict.get("name", "John Doe").strip()
         score = result.get("ats_score", 0)
+        leaderboard_consent = resume_dict.get("leaderboard_consent", True)
 
         local_filename = f"{uuid.uuid4()}.pdf"
         local_path = os.path.join("static", "resumes", local_filename)
@@ -144,12 +145,15 @@ async def process_resume(
         pdf_url = f"/static/resumes/{local_filename}"
 
         cloudinary_url = ""
-        try:
-            cloudinary_url = upload_to_cloudinary(local_path) or ""
-        except Exception as e:
-            print(f"Cloudinary fallback upload failed: {e}")
+        if leaderboard_consent:
+            try:
+                cloudinary_url = upload_to_cloudinary(local_path) or ""
+            except Exception as e:
+                print(f"Cloudinary fallback upload failed: {e}")
 
-        save_to_leaderboard(db_name, score, pdf_url, cloudinary_url)
+            save_to_leaderboard(db_name, score, pdf_url, cloudinary_url)
+        else:
+            print(f"Leaderboard consent not given for {db_name}. Skipping save.")
 
         metadata = {
             "success": True,
@@ -178,11 +182,14 @@ async def process_resume(
 @app.post("/process-pdf")
 async def process_pdf(
     file: UploadFile = File(...),
-    candidate_name: Optional[str] = Form(None)
+    candidate_name: Optional[str] = Form(None),
+    leaderboard_consent: Optional[str] = Form("true")
 ):
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file uploaded")
     
+    consent = (leaderboard_consent or "true").strip().lower() not in ("false", "0", "no")
+
     content = await file.read()
     with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp_file:
         temp_file.write(content)
@@ -206,23 +213,27 @@ RESUME TEXT:
         os.unlink(temp_file_path)
         raise HTTPException(status_code=500, detail=f"LLM scoring failed: {str(e)}")
 
-    local_filename = f"{uuid.uuid4()}.pdf"
-    local_path = os.path.join("static", "resumes", local_filename)
-    with open(local_path, "wb") as f:
-        f.write(content)
-    
-    pdf_url = f"/static/resumes/{local_filename}"
-
+    pdf_url = ""
     cloudinary_url = ""
-    try:
-        cloudinary_url = upload_to_cloudinary(local_path) or ""
-    except Exception as e:
-        print(f"Cloudinary fallback upload failed: {e}")
+    db_name = candidate_name.strip() if (candidate_name and candidate_name.strip()) else (file.filename.split('.')[0] if file.filename else "Unknown")
+
+    if consent:
+        local_filename = f"{uuid.uuid4()}.pdf"
+        local_path = os.path.join("static", "resumes", local_filename)
+        with open(local_path, "wb") as f:
+            f.write(content)
+        pdf_url = f"/static/resumes/{local_filename}"
+
+        try:
+            cloudinary_url = upload_to_cloudinary(local_path) or ""
+        except Exception as e:
+            print(f"Cloudinary fallback upload failed: {e}")
+
+        save_to_leaderboard(db_name, score, pdf_url, cloudinary_url)
+    else:
+        print(f"Leaderboard consent not given for {db_name}. Skipping save.")
 
     os.unlink(temp_file_path)
-
-    db_name = candidate_name.strip() if (candidate_name and candidate_name.strip()) else (file.filename.split('.')[0] if file.filename else "Unknown")
-    save_to_leaderboard(db_name, score, pdf_url, cloudinary_url)
 
     return {
         "success": True,

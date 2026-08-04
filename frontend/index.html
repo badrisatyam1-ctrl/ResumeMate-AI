@@ -221,6 +221,45 @@
           </div>
         </div>
 
+        <!-- Leaderboard Consent -->
+        <div class="card leaderboard-consent-card">
+          <div class="card-header" style="margin-bottom: 10px;">
+            <div class="card-icon icon-purple"></div>
+            <h2 class="card-title">📊 Leaderboard Consent</h2>
+          </div>
+          <p class="consent-desc">Would you like your name and resume to appear on the public leaderboard? Your data will be saved to our database and visible to others.</p>
+          <div class="consent-options">
+            <label class="consent-option" id="consent-yes-label">
+              <input type="radio" name="leaderboard_consent" id="consent-yes" value="yes" checked onchange="updateConsentUI()" />
+              <span class="consent-radio-box">
+                <svg class="consent-check" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="consent-text">
+                <strong>Yes, add me to the leaderboard</strong>
+                <span class="consent-sub">My name and ATS score will be publicly visible with a link to my resume.</span>
+              </span>
+            </label>
+            <label class="consent-option" id="consent-no-label">
+              <input type="radio" name="leaderboard_consent" id="consent-no" value="no" onchange="updateConsentUI()" />
+              <span class="consent-radio-box">
+                <svg class="consent-check" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="consent-text">
+                <strong>No, keep my resume private</strong>
+                <span class="consent-sub">Your data will NOT be saved or shown on the leaderboard.</span>
+              </span>
+            </label>
+          </div>
+          <div class="consent-notice" id="consent-notice-yes">
+            <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="8" r="7" stroke="#10b981" stroke-width="1.5"/><path d="M5 8l2.5 2.5L11 5.5" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Your resume will be featured on the leaderboard.
+          </div>
+          <div class="consent-notice notice-private" id="consent-notice-no" style="display:none">
+            <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="8" r="7" stroke="#f87171" stroke-width="1.5"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#f87171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Your resume will remain private and won't be saved.
+          </div>
+        </div>
+
         
         <button class="generate-btn" id="generate-btn" onclick="generateResume()">
           <span class="generate-btn-inner">
@@ -339,6 +378,42 @@
           <span class="file-name" id="file-name-label"></span>
           <button class="remove-file" onclick="removeFile()">✕</button>
         </div>
+
+        <!-- Leaderboard Consent for ATS Score -->
+        <div style="margin: 16px 0 4px 0;">
+          <p class="consent-desc" style="margin-bottom: 12px;">📊 <strong style="color:var(--text-1)">Leaderboard Consent</strong> — should your score appear publicly?</p>
+          <div class="consent-options">
+            <label class="consent-option selected" id="score-consent-yes-label">
+              <input type="radio" name="score_leaderboard_consent" id="score-consent-yes" value="yes" checked onchange="updateScoreConsentUI()" />
+              <span class="consent-radio-box">
+                <svg class="consent-check" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="consent-text">
+                <strong>Yes, add me to the leaderboard</strong>
+                <span class="consent-sub">Your name, ATS score and resume will be publicly visible.</span>
+              </span>
+            </label>
+            <label class="consent-option" id="score-consent-no-label">
+              <input type="radio" name="score_leaderboard_consent" id="score-consent-no" value="no" onchange="updateScoreConsentUI()" />
+              <span class="consent-radio-box">
+                <svg class="consent-check" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="consent-text">
+                <strong>No, keep my resume private</strong>
+                <span class="consent-sub">Your data will NOT be saved or shown on the leaderboard.</span>
+              </span>
+            </label>
+          </div>
+          <div class="consent-notice" id="score-consent-notice-yes">
+            <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="8" r="7" stroke="#10b981" stroke-width="1.5"/><path d="M5 8l2.5 2.5L11 5.5" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Your resume will be featured on the leaderboard.
+          </div>
+          <div class="consent-notice notice-private" id="score-consent-notice-no" style="display:none">
+            <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="8" r="7" stroke="#f87171" stroke-width="1.5"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#f87171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Your resume will remain private and won't be saved.
+          </div>
+        </div>
+
         <button class="generate-btn" id="score-btn" onclick="scoreResume()" style="margin-top:16px">
           <span class="generate-btn-inner">
             <svg class="btn-icon" viewBox="0 0 20 20" fill="none"><path d="M10 3a7 7 0 100 14A7 7 0 0010 3zm0 2v5l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
