@@ -102,6 +102,7 @@ async def process_resume(
 ):
     pdfdata = None
     resume_dict = None
+    leaderboard_consent = True  
 
     if file and hasattr(file, "filename") and file.filename:
         content = await file.read()
@@ -118,6 +119,9 @@ async def process_resume(
     if data:
         try:
             data_dict = json.loads(data)
+            leaderboard_consent = data_dict.get('leaderboard_consent', True)
+            if isinstance(leaderboard_consent, str):
+                leaderboard_consent = leaderboard_consent.strip().lower() not in ('false', '0', 'no')
             resume_obj = ResumeData(**data_dict)
             resume_dict = resume_obj.model_dump()
         except (json.JSONDecodeError, ValueError) as e:
@@ -135,7 +139,7 @@ async def process_resume(
         candidate_name = resume_dict.get("name", "resume").replace(" ", "_").lower()
         db_name = resume_dict.get("name", "John Doe").strip()
         score = result.get("ats_score", 0)
-        leaderboard_consent = resume_dict.get("leaderboard_consent", True)
+        # leaderboard_consent already read from raw data_dict above
 
         local_filename = f"{uuid.uuid4()}.pdf"
         local_path = os.path.join("static", "resumes", local_filename)
