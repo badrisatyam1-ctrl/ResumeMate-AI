@@ -28,3 +28,7 @@ venv.bak/
 *.pdf
 # except maybe the templates or examples, but if PDFs are purely generated:
 !examples/*.pdf
+
+# Interview notes
+interview.txt
+
