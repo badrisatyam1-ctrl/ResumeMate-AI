@@ -208,6 +208,7 @@ function collectFormData() {
     certifications.push({ name: g(`${id}-name`), issuer: g(`${id}-issuer`), date: g(`${id}-date`) });
   });
 
+  const _builderConsent = document.querySelector('input[name="leaderboard_consent"]:checked')?.value;
   return {
     name: g('name'), title: g('title'), email: g('email'),
     phone: g('phone') || undefined, location: g('location') || undefined,
@@ -215,7 +216,7 @@ function collectFormData() {
     portfolio_url: g('portfolio') || undefined, summary: g('summary') || undefined,
     skills, experience, education, projects, certifications, achievements,
     additional_info: g('additional_info') || undefined,
-    leaderboard_consent: document.getElementById('consent-yes')?.checked !== false
+    leaderboard_consent: _builderConsent !== 'no'
   };
 }
 
@@ -411,7 +412,8 @@ async function scoreResume() {
     if (nameInput) nameInput.focus();
     return;
   }
-  const leaderboardConsent = document.getElementById('score-consent-yes')?.checked !== false;
+  const _scoreConsent = document.querySelector('input[name="score_leaderboard_consent"]:checked')?.value;
+  const leaderboardConsent = _scoreConsent !== 'no';
   const btn = document.getElementById('score-btn');
   btn.disabled = true;
   btn.querySelector('.generate-btn-inner').textContent = 'Analyzing…';
