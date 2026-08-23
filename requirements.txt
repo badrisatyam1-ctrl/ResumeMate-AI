@@ -4,6 +4,7 @@ python-multipart
 pydantic
 langgraph
 langsmith
+langchain-aws
 docling
 pymupdf
 python-dotenv

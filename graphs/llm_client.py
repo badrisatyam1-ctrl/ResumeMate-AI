@@ -1,13 +1,13 @@
-import os
 import json
 import time
 import logging
-import boto3
 from typing import Optional
+
 from langsmith import traceable
+from langchain_aws import ChatBedrockConverse
+from langchain_core.messages import HumanMessage, SystemMessage
 
 from graphs.config import (
-    AWS_BEARER_TOKEN_BEDROCK,
     AWS_DEFAULT_REGION,
     LLM_MODEL_NAME,
     LLM_TEMPERATURE,
@@ -22,34 +22,24 @@ class LLMClientError(Exception):
     pass
 
 
-def _validate_config():
-    missing = []
-    if not AWS_BEARER_TOKEN_BEDROCK:
-        missing.append("AWS_BEARER_TOKEN_BEDROCK")
-    if not AWS_DEFAULT_REGION:
-        missing.append("AWS_DEFAULT_REGION")
-    if not LLM_MODEL_NAME:
-        missing.append("LLM_MODEL_NAME")
-    if missing:
-        raise LLMClientError(
-            f"AWS/Bedrock config incomplete — set these in your .env: {', '.join(missing)}"
-        )
+# ── LangChain-AWS client (auto-tracked by LangSmith) ─────────────────────────
+
+_llm_client: Optional[ChatBedrockConverse] = None
 
 
-_bedrock_client = None
-
-
-def _get_client():
-    global _bedrock_client
-    if _bedrock_client is None:
+def _get_client() -> ChatBedrockConverse:
+    global _llm_client
+    if _llm_client is None:
         try:
-            _bedrock_client = boto3.client(
-                service_name="bedrock-runtime",
+            _llm_client = ChatBedrockConverse(
+                model=LLM_MODEL_NAME,
                 region_name=AWS_DEFAULT_REGION,
+                temperature=LLM_TEMPERATURE,
+                max_tokens=LLM_MAX_TOKENS,
             )
         except Exception as e:
-            raise LLMClientError(f"Failed to initialize AWS Bedrock client: {e}") from e
-    return _bedrock_client
+            raise LLMClientError(f"Failed to initialize ChatBedrockConverse: {e}") from e
+    return _llm_client
 
 
 @traceable(name="call_llm", run_type="llm")
@@ -59,40 +49,26 @@ def call_llm(
     temperature: Optional[float] = None,
     max_tokens: Optional[int] = None,
 ) -> str:
-    _validate_config()
-
     client = _get_client()
-    temp_val = temperature if temperature is not None else LLM_TEMPERATURE
-    max_tokens_val = max_tokens if max_tokens is not None else LLM_MAX_TOKENS
+
+    # Override temperature / max_tokens per-call if provided
+    if temperature is not None or max_tokens is not None:
+        client = client.bind(
+            temperature=temperature if temperature is not None else LLM_TEMPERATURE,
+            max_tokens=max_tokens if max_tokens is not None else LLM_MAX_TOKENS,
+        )
+
+    messages = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(content=user_prompt),
+    ]
 
     last_error = None
     for attempt in range(1, LLM_MAX_RETRIES + 1):
         try:
-            response = client.converse(
-                modelId=LLM_MODEL_NAME,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [{"text": user_prompt}]
-                    }
-                ],
-                system=[
-                    {
-                        "text": system_prompt
-                    }
-                ],
-                inferenceConfig={
-                    "temperature": temp_val,
-                    "maxTokens": max_tokens_val
-                }
-            )
-            content = response["output"]["message"]["content"][0]["text"]
-            return content.strip()
+            response = client.invoke(messages)
+            return response.content.strip()
 
-        except (KeyError, IndexError) as e:
-            raise LLMClientError(
-                f"Unexpected AWS Bedrock response structure: {json.dumps(response)}"
-            ) from e
         except Exception as e:
             last_error = e
             if attempt < LLM_MAX_RETRIES:
@@ -105,7 +81,7 @@ def call_llm(
                 time.sleep(wait)
 
     raise LLMClientError(
-        f"AWS Bedrock Converse API call failed after {LLM_MAX_RETRIES} attempts "
+        f"Bedrock call failed after {LLM_MAX_RETRIES} attempts "
         f"(model: {LLM_MODEL_NAME}): {last_error}"
     ) from last_error
 
@@ -133,3 +109,43 @@ def call_llm_json(
         raise LLMClientError(
             f"LLM response is not valid JSON.\nRaw:\n{raw[:1000]}\nError: {e}"
         ) from e
+
+
+# ── OLD boto3 implementation (commented out) ──────────────────────────────────
+
+# import os
+# import boto3
+# from graphs.config import AWS_BEARER_TOKEN_BEDROCK
+#
+# def _validate_config():
+#     missing = []
+#     if not AWS_BEARER_TOKEN_BEDROCK:
+#         missing.append("AWS_BEARER_TOKEN_BEDROCK")
+#     if not AWS_DEFAULT_REGION:
+#         missing.append("AWS_DEFAULT_REGION")
+#     if not LLM_MODEL_NAME:
+#         missing.append("LLM_MODEL_NAME")
+#     if missing:
+#         raise LLMClientError(
+#             f"AWS/Bedrock config incomplete — set these in your .env: {', '.join(missing)}"
+#         )
+#
+# _bedrock_client = None
+#
+# def _get_boto3_client():
+#     global _bedrock_client
+#     if _bedrock_client is None:
+#         _bedrock_client = boto3.client(
+#             service_name="bedrock-runtime",
+#             region_name=AWS_DEFAULT_REGION,
+#         )
+#     return _bedrock_client
+#
+# # boto3 call_llm (no auto LangSmith cost tracking):
+# # response = client.converse(
+# #     modelId=LLM_MODEL_NAME,
+# #     messages=[{"role": "user", "content": [{"text": user_prompt}]}],
+# #     system=[{"text": system_prompt}],
+# #     inferenceConfig={"temperature": temp_val, "maxTokens": max_tokens_val}
+# # )
+# # content = response["output"]["message"]["content"][0]["text"]
