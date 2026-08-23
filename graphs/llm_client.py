@@ -4,6 +4,7 @@ import time
 import logging
 import boto3
 from typing import Optional
+from langsmith import traceable
 
 from graphs.config import (
     AWS_BEARER_TOKEN_BEDROCK,
@@ -51,6 +52,7 @@ def _get_client():
     return _bedrock_client
 
 
+@traceable(name="call_llm", run_type="llm")
 def call_llm(
     system_prompt: str,
     user_prompt: str,
@@ -108,6 +110,7 @@ def call_llm(
     ) from last_error
 
 
+@traceable(name="call_llm_json", run_type="llm")
 def call_llm_json(
     system_prompt: str,
     user_prompt: str,

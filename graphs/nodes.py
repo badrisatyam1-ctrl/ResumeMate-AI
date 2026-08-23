@@ -13,6 +13,7 @@ from langgraph.graph import StateGraph, END
 from pydanticmod.allmodels import ResumeData,ResumeState
 from graphs.llm_client import call_llm, call_llm_json, LLMClientError
 from graphs.config import MAX_PAGE_RETRIES
+from langsmith import traceable
 
 
 
@@ -43,6 +44,7 @@ def _serialize_list(items):
     return result
 
 
+@traceable(name="normalize_node", run_type="chain")
 def normalize_node(state: ResumeState) -> dict:
     print("[Normalize] Processing resume data...")
 
@@ -91,6 +93,7 @@ def normalize_node(state: ResumeState) -> dict:
     }
 
 
+@traceable(name="enhance_resume_node", run_type="chain")
 def enhance_resume_node(state: ResumeState) -> dict:
     print("[Enhance] Calling LLM to enhance resume...")
 
@@ -129,6 +132,7 @@ def enhance_resume_node(state: ResumeState) -> dict:
 
 
 
+@traceable(name="ats_optimize_node", run_type="chain")
 def ats_optimize_node(state: ResumeState) -> dict:
     print("[ATS Optimize] Calling LLM...")
 
@@ -186,6 +190,7 @@ def ats_optimize_node(state: ResumeState) -> dict:
     }
 
 
+@traceable(name="latex_builder_node", run_type="chain")
 def latex_builder_node(state: ResumeState) -> dict:
     print("[LaTeX Builder] Calling LLM to generate LaTeX...")
 
@@ -235,6 +240,7 @@ CANDIDATE DATA TO INSERT:
     }
 
 
+@traceable(name="pdf_compiler_node", run_type="chain")
 def pdf_compiler_node(state: ResumeState) -> dict:
     print("[PDF Compiler] Compiling LaTeX to PDF...")
 
@@ -330,6 +336,7 @@ def pdf_compiler_node(state: ResumeState) -> dict:
 
 
 
+@traceable(name="condense_resume_node", run_type="chain")
 def condense_resume_node(state: ResumeState) -> dict:
     attempts = state.get("compilation_attempts", 0)
     page_count = state.get("page_count", "?")
@@ -383,6 +390,7 @@ CURRENT LATEX:
         "errors": state.get("errors", []),
     }
 
+@traceable(name="ats_scorer_node", run_type="chain")
 def ats_scorer_node(state: ResumeState) -> dict:
     print("[ATS Scorer] Scoring resume...")
 
@@ -492,6 +500,7 @@ def create_resume_processing_graph() -> StateGraph:
 resume_processing_graph = create_resume_processing_graph().compile()
 
 
+@traceable(name="process_resume_pipeline", run_type="chain")
 def process_resume_with_graph(resume_data: Dict[str, Any], pdf_text: Any = None) -> Dict[str, Any]:
     print("Starting resume processing pipeline...")
 

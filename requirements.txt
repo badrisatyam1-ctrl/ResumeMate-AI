@@ -3,6 +3,7 @@ uvicorn
 python-multipart
 pydantic
 langgraph
+langsmith
 docling
 pymupdf
 python-dotenv
