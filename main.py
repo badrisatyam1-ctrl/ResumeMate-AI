@@ -93,7 +93,7 @@ def upload_to_cloudinary(file_path: str) -> str:
 
 @app.api_route("/", methods=["GET", "HEAD"])
 def root():
-    return {"status": "RAG Backend is running"}
+    return {"status": "ResumeMate Backend is running"}
 
 @app.post("/process-resume")
 async def process_resume(
