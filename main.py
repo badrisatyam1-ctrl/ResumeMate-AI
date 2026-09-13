@@ -91,9 +91,9 @@ def upload_to_cloudinary(file_path: str) -> str:
         print(f"Failed to upload to Cloudinary: {e}")
         return ""
 
-@app.get("/")
-def enter():
-    return "working"
+@app.api_route("/", methods=["GET", "HEAD"])
+def root():
+    return {"status": "RAG Backend is running"}
 
 @app.post("/process-resume")
 async def process_resume(
