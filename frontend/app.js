@@ -516,7 +516,7 @@ function renderLeaderboard(rows) {
         <span class="pdf-modal-title" id="pdf-modal-title">PDF Preview</span>
         <div class="pdf-modal-actions">
           <a class="pdf-download-btn" id="pdf-modal-dl" href="#" target="_blank">⬇ Open / Download</a>
-          <button class="pdf-modal-close" onclick="closePdfModal()"></button>
+          <button class="pdf-modal-close" onclick="closePdfModal()">&#x2715;</button>
         </div>
       </div>
       <div class="pdf-modal-body" id="pdf-modal-body"></div>
